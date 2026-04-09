@@ -83,7 +83,7 @@ export default async function tool(input: Input) {
 
   const tags = input.tags ? input.tags.split(",").map((tag) => tag.trim()) : [];
 
-  // Default to vault root (empty string) unless a path is explicitly provided
+  // Empty path: create-note resolves Obsidian's default new-note folder from app.json when set
   const notePath = input.path || "";
 
   const saved = await createNote(targetVault, {
@@ -96,7 +96,7 @@ export default async function tool(input: Input) {
   if (saved) {
     invalidateNotesCache(targetVault.path);
     return `Successfully created note "${input.name}" in vault "${targetVault.name}"${
-      notePath ? ` at path "${notePath}"` : " at vault root"
+      notePath ? ` at path "${notePath}"` : ""
     }`;
   } else {
     return `Failed to create note "${input.name}" in vault "${targetVault.name}"`;

@@ -1,6 +1,12 @@
 import { ObsidianVault } from "@/obsidian";
 import { getVaultNameFromPath, getVaultsFromPreferences } from "@/obsidian/internal/obsidian";
-import { getNotes, getExcludedFolders, getNoteFileContent, getMedia } from "@/obsidian/internal/vault";
+import {
+  getNotes,
+  getExcludedFolders,
+  getDefaultNewNotesFolder,
+  getNoteFileContent,
+  getMedia,
+} from "@/obsidian/internal/vault";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { getPreferenceValues } from "@raycast/api";
 import { createTempVault } from "./helpers/createTemporaryVault";
@@ -223,6 +229,76 @@ describe("vault", () => {
 
       const excludedFolders = getExcludedFolders(tempVaultData.vault.path, ".obsidian");
       expect(excludedFolders).toEqual([]);
+    });
+  });
+
+  describe("getDefaultNewNotesFolder", () => {
+    it("should return empty string when app.json does not exist", () => {
+      expect(getDefaultNewNotesFolder(tempVaultData.vault.path, ".obsidian")).toBe("");
+    });
+
+    it("should return folder path when newFileLocation is folder", () => {
+      const appJsonPath = path.join(tempVaultData.vault.path, ".obsidian", "app.json");
+      fs.writeFileSync(
+        appJsonPath,
+        JSON.stringify({ newFileLocation: "folder", newFileFolderPath: "Inbox" }, null, 2)
+      );
+      expect(getDefaultNewNotesFolder(tempVaultData.vault.path, ".obsidian")).toBe("Inbox");
+    });
+
+    it("should return nested folder path with normalized separators", () => {
+      const appJsonPath = path.join(tempVaultData.vault.path, ".obsidian", "app.json");
+      fs.writeFileSync(
+        appJsonPath,
+        JSON.stringify({ newFileLocation: "folder", newFileFolderPath: "Projects/Notes" }, null, 2)
+      );
+      expect(getDefaultNewNotesFolder(tempVaultData.vault.path, ".obsidian")).toBe(
+        path.join("Projects", "Notes")
+      );
+    });
+
+    it("should return empty string for vault root (newFileLocation root)", () => {
+      const appJsonPath = path.join(tempVaultData.vault.path, ".obsidian", "app.json");
+      fs.writeFileSync(
+        appJsonPath,
+        JSON.stringify({ newFileLocation: "root", newFileFolderPath: "ignored" }, null, 2)
+      );
+      expect(getDefaultNewNotesFolder(tempVaultData.vault.path, ".obsidian")).toBe("");
+    });
+
+    it("should return empty string for same-folder-as-current (newFileLocation current)", () => {
+      const appJsonPath = path.join(tempVaultData.vault.path, ".obsidian", "app.json");
+      fs.writeFileSync(
+        appJsonPath,
+        JSON.stringify({ newFileLocation: "current", newFileFolderPath: "ignored" }, null, 2)
+      );
+      expect(getDefaultNewNotesFolder(tempVaultData.vault.path, ".obsidian")).toBe("");
+    });
+
+    it("should return empty string when folder path escapes the vault", () => {
+      const appJsonPath = path.join(tempVaultData.vault.path, ".obsidian", "app.json");
+      fs.writeFileSync(
+        appJsonPath,
+        JSON.stringify({ newFileLocation: "folder", newFileFolderPath: "../../../etc" }, null, 2)
+      );
+      expect(getDefaultNewNotesFolder(tempVaultData.vault.path, ".obsidian")).toBe("");
+    });
+
+    it("should return empty string for invalid JSON", () => {
+      const appJsonPath = path.join(tempVaultData.vault.path, ".obsidian", "app.json");
+      fs.writeFileSync(appJsonPath, "{ not json");
+      expect(getDefaultNewNotesFolder(tempVaultData.vault.path, ".obsidian")).toBe("");
+    });
+
+    it("should use custom config directory", () => {
+      const customConfigDir = ".config";
+      fs.mkdirSync(path.join(tempVaultData.vault.path, customConfigDir), { recursive: true });
+      const appJsonPath = path.join(tempVaultData.vault.path, customConfigDir, "app.json");
+      fs.writeFileSync(
+        appJsonPath,
+        JSON.stringify({ newFileLocation: "folder", newFileFolderPath: "Captures" }, null, 2)
+      );
+      expect(getDefaultNewNotesFolder(tempVaultData.vault.path, customConfigDir)).toBe("Captures");
     });
   });
 

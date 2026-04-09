@@ -19,6 +19,9 @@ export interface CreateNoteParams {
  * - applys templates to the content and name
  * - saves the note
  *
+ * When `params.path` is empty, the folder from Obsidian Settings → Files & Links
+ * (default location for new notes → specified folder) is read from `.obsidian/app.json`.
+ *
  * Can open the note in obsidian if the preference is set.
  *
  * @returns True if the note was created successfully
@@ -34,10 +37,16 @@ export async function createNote(vault: ObsidianVault, params: CreateNoteParams)
   content = await applyTemplates(content);
   name = await applyTemplates(name);
 
-  const saved = await createNoteWithConfirmation(vault.path, content, name, params.path);
+  const configDir = pref.configFileName || ".obsidian";
+  let notePath = params.path.trim();
+  if (notePath === "") {
+    notePath = Vault.getDefaultNewNotesFolder(vault.path, configDir);
+  }
+
+  const saved = await createNoteWithConfirmation(vault.path, content, name, notePath);
 
   if (pref.openOnCreate) {
-    const target = "obsidian://open?path=" + encodeURIComponent(path.join(vault.path, params.path, name + ".md"));
+    const target = "obsidian://open?path=" + encodeURIComponent(path.join(vault.path, notePath, name + ".md"));
     if (saved) {
       setTimeout(() => {
         open(target);

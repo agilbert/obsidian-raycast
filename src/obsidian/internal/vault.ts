@@ -27,6 +27,46 @@ export function getExcludedFolders(vaultPath: string, configFileName: string): s
   }
 }
 
+/**
+ * Folder path (relative to the vault) where Obsidian is configured to create new notes
+ * (Settings → Files & Links → Default location for new notes → "In the folder specified below").
+ * Returns "" when set to vault root, same folder as current file, or when unset.
+ */
+export function getDefaultNewNotesFolder(vaultPath: string, configFileName: string): string {
+  const appJSONPath = path.join(vaultPath, configFileName || ".obsidian", "app.json");
+  if (!fs.existsSync(appJSONPath)) {
+    return "";
+  }
+  let appJSON: Record<string, unknown>;
+  try {
+    appJSON = JSON.parse(fs.readFileSync(appJSONPath, "utf-8"));
+  } catch {
+    return "";
+  }
+  if (appJSON.newFileLocation !== "folder") {
+    return "";
+  }
+  const folderPath = appJSON.newFileFolderPath;
+  if (typeof folderPath !== "string") {
+    return "";
+  }
+  return safeVaultRelativeSubfolder(vaultPath, folderPath);
+}
+
+function safeVaultRelativeSubfolder(vaultPath: string, folderPath: string): string {
+  const trimmed = folderPath.trim();
+  if (!trimmed) {
+    return "";
+  }
+  const absVault = path.resolve(vaultPath);
+  const resolved = path.resolve(absVault, path.normalize(trimmed));
+  const relative = path.relative(absVault, resolved);
+  if (relative.startsWith("..") || path.isAbsolute(relative)) {
+    return "";
+  }
+  return relative;
+}
+
 /** Returns a list of file paths for all notes inside of the given vault, filtered by Raycast and Obsidian exclusions. */
 export async function getMarkdownFilePaths(
   vaultPath: string,
