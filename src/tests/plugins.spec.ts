@@ -8,6 +8,9 @@ import {
   readCorePlugins,
   VaultPluginCheckParams,
   vaultPluginCheck,
+  vaultPluginCheckDailyNote,
+  vaultSupportsRaycastDailyNote,
+  getDailyNoteLaunchStrategy,
 } from "@/obsidian/internal/plugins";
 
 vi.mock("@raycast/api", () => ({
@@ -235,6 +238,68 @@ describe("plugins", () => {
 
       expect(vaultsWithPlugin).toEqual([tempVaultData.vault]);
       expect(vaultsWithoutPlugin).toEqual([]);
+    });
+
+    describe("vaultPluginCheckDailyNote", () => {
+      function writeCommunity(vaultPath: string, ids: string[]) {
+        const p = path.join(vaultPath, ".obsidian", "community-plugins.json");
+        fs.writeFileSync(p, JSON.stringify(ids));
+      }
+
+      function writeCore(vaultPath: string, plugins: Record<string, boolean>) {
+        const p = path.join(vaultPath, ".obsidian", "core-plugins.json");
+        fs.writeFileSync(p, JSON.stringify(plugins));
+      }
+
+      it("accepts vault with Advanced URI and core Daily notes", () => {
+        writeCommunity(tempVaultData.vault.path, ["obsidian-advanced-uri"]);
+        writeCore(tempVaultData.vault.path, { "daily-notes": true });
+
+        const [withP, without] = vaultPluginCheckDailyNote([tempVaultData.vault]);
+        expect(withP).toHaveLength(1);
+        expect(without).toHaveLength(0);
+        expect(vaultSupportsRaycastDailyNote(tempVaultData.vault.path)).toBe(true);
+        expect(getDailyNoteLaunchStrategy(tempVaultData.vault.path)).toBe("core-adv-uri");
+      });
+
+      it("accepts vault with Advanced URI and Periodic Notes only", () => {
+        writeCommunity(tempVaultData.vault.path, ["obsidian-advanced-uri", "periodic-notes"]);
+        writeCore(tempVaultData.vault.path, { "daily-notes": false });
+
+        const [withP, without] = vaultPluginCheckDailyNote([tempVaultData.vault]);
+        expect(withP).toHaveLength(1);
+        expect(without).toHaveLength(0);
+        expect(getDailyNoteLaunchStrategy(tempVaultData.vault.path)).toBe("periodic-command");
+      });
+
+      it("accepts vault when core Daily notes and Periodic Notes are both enabled; core wins for launch strategy", () => {
+        writeCommunity(tempVaultData.vault.path, ["obsidian-advanced-uri", "periodic-notes"]);
+        writeCore(tempVaultData.vault.path, { "daily-notes": true });
+
+        const [withP, without] = vaultPluginCheckDailyNote([tempVaultData.vault]);
+        expect(withP).toHaveLength(1);
+        expect(without).toHaveLength(0);
+        expect(vaultSupportsRaycastDailyNote(tempVaultData.vault.path)).toBe(true);
+        expect(getDailyNoteLaunchStrategy(tempVaultData.vault.path)).toBe("core-adv-uri");
+      });
+
+      it("rejects vault without Advanced URI", () => {
+        writeCommunity(tempVaultData.vault.path, ["periodic-notes"]);
+        writeCore(tempVaultData.vault.path, { "daily-notes": false });
+
+        const [withP, without] = vaultPluginCheckDailyNote([tempVaultData.vault]);
+        expect(withP).toHaveLength(0);
+        expect(without).toHaveLength(1);
+      });
+
+      it("rejects vault without daily source", () => {
+        writeCommunity(tempVaultData.vault.path, ["obsidian-advanced-uri"]);
+        writeCore(tempVaultData.vault.path, { "daily-notes": false });
+
+        const [withP, without] = vaultPluginCheckDailyNote([tempVaultData.vault]);
+        expect(withP).toHaveLength(0);
+        expect(without).toHaveLength(1);
+      });
     });
   });
 });

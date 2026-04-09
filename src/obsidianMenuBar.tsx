@@ -1,7 +1,7 @@
 import { MenuBarExtra, open } from "@raycast/api";
-import { Obsidian, ObsidianTargetType, ObsidianVault } from "@/obsidian";
+import { Obsidian, ObsidianTargetType, ObsidianVault, Vault } from "@/obsidian";
 import { ObsidianIcon } from "./utils/constants";
-import { useObsidianVaults, useVaultPluginCheck, useNotes } from "./utils/hooks";
+import { useDailyNoteVaultPluginCheck, useObsidianVaults, useNotes } from "./utils/hooks";
 
 function BookmarkedNotesList(props: { vault: ObsidianVault }) {
   const { notes, loading } = useNotes(props.vault, true);
@@ -48,11 +48,7 @@ function BookmarkedNotesVaultSelection(props: { vaults: ObsidianVault[] }) {
 }
 
 function DailyNoteVaultSelection(props: { vaults: ObsidianVault[] }) {
-  const { vaultsWithPlugin } = useVaultPluginCheck({
-    vaults: props.vaults,
-    communityPlugins: ["obsidian-advanced-uri"],
-    corePlugins: ["daily-notes"],
-  });
+  const { vaultsWithPlugin } = useDailyNoteVaultPluginCheck(props.vaults);
   return (
     <MenuBarExtra.Submenu title="Daily Note" key={"Daily Note"}>
       {vaultsWithPlugin.map((vault) => (
@@ -60,7 +56,15 @@ function DailyNoteVaultSelection(props: { vaults: ObsidianVault[] }) {
           title={vault.name}
           key={vault.path + "Daily Note"}
           tooltip="Open Daily Note"
-          onAction={() => open(Obsidian.getTarget({ type: ObsidianTargetType.DailyNote, vault: vault }))}
+          onAction={() =>
+            open(
+              Obsidian.getTarget({
+                type: ObsidianTargetType.DailyNote,
+                vault: vault,
+                launchStrategy: Vault.getDailyNoteLaunchStrategy(vault.path),
+              })
+            )
+          }
         />
       ))}
     </MenuBarExtra.Submenu>

@@ -244,6 +244,16 @@ describe("obsidian", () => {
       expect(url).toBe("obsidian://adv-uri?daily=true&vault=Test%20Vault");
     });
 
+    it("should generate DailyNote URL for Periodic Notes command", () => {
+      const url = getObsidianTarget({
+        type: ObsidianTargetType.DailyNote,
+        vault: mockVault,
+        launchStrategy: "periodic-command",
+      });
+
+      expect(url).toBe("obsidian://adv-uri?vault=Test%20Vault&commandid=periodic-notes%3Aopen-daily-note");
+    });
+
     it("should generate DailyNoteAppend URL with append mode", () => {
       const url = getObsidianTarget({
         type: ObsidianTargetType.DailyNoteAppend,

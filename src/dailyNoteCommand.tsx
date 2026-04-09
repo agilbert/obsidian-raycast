@@ -2,20 +2,16 @@ import { Action, ActionPanel, closeMainWindow, getPreferenceValues, List, open, 
 
 import { NoVaultFoundMessage } from "./components/Notifications/NoVaultFoundMessage";
 import AdvancedURIPluginNotInstalled from "./components/Notifications/AdvancedURIPluginNotInstalled";
-import { useObsidianVaults, useVaultPluginCheck } from "./utils/hooks";
+import { useDailyNoteVaultPluginCheck, useObsidianVaults } from "./utils/hooks";
 import { DailyNotePreferences } from "./utils/preferences";
-import { Obsidian, ObsidianTargetType } from "@/obsidian";
+import { Obsidian, ObsidianTargetType, Vault } from "@/obsidian";
 
 export default function Command() {
   const { vaults, ready } = useObsidianVaults();
   const { vaultName } = getPreferenceValues<DailyNotePreferences>();
   const preselectedVault = vaults.find((vault) => vault.name === vaultName);
 
-  const { vaultsWithPlugin } = useVaultPluginCheck({
-    vaults: vaults,
-    communityPlugins: ["obsidian-advanced-uri"],
-    corePlugins: ["daily-notes"],
-  });
+  const { vaultsWithPlugin } = useDailyNoteVaultPluginCheck(vaults);
 
   if (!ready) {
     return <List isLoading={true}></List>;
@@ -29,7 +25,11 @@ export default function Command() {
 
   if (preselectedVault || vaultsWithPlugin.length == 1) {
     const vaultToUse = preselectedVault || vaultsWithPlugin[0];
-    const target = Obsidian.getTarget({ type: ObsidianTargetType.DailyNote, vault: vaultToUse });
+    const target = Obsidian.getTarget({
+      type: ObsidianTargetType.DailyNote,
+      vault: vaultToUse,
+      launchStrategy: Vault.getDailyNoteLaunchStrategy(vaultToUse.path),
+    });
     open(target);
     popToRoot();
     closeMainWindow();
@@ -45,7 +45,11 @@ export default function Command() {
             <ActionPanel>
               <Action.Open
                 title="Daily Note"
-                target={Obsidian.getTarget({ type: ObsidianTargetType.DailyNote, vault: vault })}
+                target={Obsidian.getTarget({
+                  type: ObsidianTargetType.DailyNote,
+                  vault: vault,
+                  launchStrategy: Vault.getDailyNoteLaunchStrategy(vault.path),
+                })}
               />
             </ActionPanel>
           }

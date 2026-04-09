@@ -69,3 +69,47 @@ export function vaultPluginCheck(params: VaultPluginCheckParams) {
   logger.info(`Vaults with requested plugins: ${vaultsWithPlugin.map((v) => v.name).join(", ")}`);
   return [vaultsWithPlugin, vaultsWithoutPlugin];
 }
+
+export type DailyNoteLaunchStrategy = "core-adv-uri" | "periodic-command";
+
+const ADVANCED_URI_PLUGIN_ID = "obsidian-advanced-uri";
+const PERIODIC_NOTES_PLUGIN_ID = "periodic-notes";
+const CORE_DAILY_NOTES_ID = "daily-notes";
+
+export function isAdvancedUriEnabled(vaultPath: string): boolean {
+  const plugins = readCommunityPlugins(vaultPath);
+  return Boolean(plugins?.includes(ADVANCED_URI_PLUGIN_ID));
+}
+
+export function isPeriodicNotesEnabled(vaultPath: string): boolean {
+  const plugins = readCommunityPlugins(vaultPath);
+  return Boolean(plugins?.includes(PERIODIC_NOTES_PLUGIN_ID));
+}
+
+export function isCoreDailyNotesEnabled(vaultPath: string): boolean {
+  const core = readCorePlugins(vaultPath);
+  return Boolean(core && core[CORE_DAILY_NOTES_ID]);
+}
+
+export function vaultSupportsRaycastDailyNote(vaultPath: string): boolean {
+  const community = readCommunityPlugins(vaultPath);
+  const hasAdvancedUri = Boolean(community?.includes(ADVANCED_URI_PLUGIN_ID));
+  const hasPeriodicNotes = Boolean(community?.includes(PERIODIC_NOTES_PLUGIN_ID));
+  return hasAdvancedUri && (isCoreDailyNotesEnabled(vaultPath) || hasPeriodicNotes);
+}
+
+export function getDailyNoteLaunchStrategy(vaultPath: string): DailyNoteLaunchStrategy {
+  if (isCoreDailyNotesEnabled(vaultPath)) return "core-adv-uri";
+  return "periodic-command";
+}
+
+export function vaultPluginCheckDailyNote(vaults: ObsidianVault[]): [ObsidianVault[], ObsidianVault[]] {
+  const vaultsWithout: ObsidianVault[] = [];
+  const vaultsWith: ObsidianVault[] = [];
+  for (const vault of vaults) {
+    if (vaultSupportsRaycastDailyNote(vault.path)) vaultsWith.push(vault);
+    else vaultsWithout.push(vault);
+  }
+  logger.info(`Vaults with daily note integration: ${vaultsWith.map((v) => v.name).join(", ")}`);
+  return [vaultsWith, vaultsWithout];
+}

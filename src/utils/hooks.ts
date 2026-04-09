@@ -220,3 +220,28 @@ export function useVaultPluginCheck(params: {
     return resultObject;
   }, [params.vaults.map((v) => v.path).join(","), params.communityPlugins?.join(","), params.corePlugins?.join(",")]);
 }
+
+const dailyNotePluginCheckCache = new Map<
+  string,
+  {
+    vaultsWithPlugin: ObsidianVault[];
+    vaultsWithoutPlugin: ObsidianVault[];
+  }
+>();
+
+export function useDailyNoteVaultPluginCheck(vaults: ObsidianVault[]) {
+  return useMemo(() => {
+    const cacheKey = vaults.map((v) => v.path).join("|");
+    const cached = dailyNotePluginCheckCache.get(cacheKey);
+    if (cached) {
+      return cached;
+    }
+    const result = Vault.checkDailyNotePlugins(vaults);
+    const resultObject = {
+      vaultsWithPlugin: result[0],
+      vaultsWithoutPlugin: result[1],
+    };
+    dailyNotePluginCheckCache.set(cacheKey, resultObject);
+    return resultObject;
+  }, [vaults.map((v) => v.path).join("|")]);
+}

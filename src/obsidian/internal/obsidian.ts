@@ -4,7 +4,10 @@ import * as fsAsync from "fs/promises";
 import { homedir } from "os";
 import path from "path";
 import { GlobalPreferences } from "../../utils/preferences";
+import type { DailyNoteLaunchStrategy } from "./plugins";
 import { ObsidianVault } from "./vault";
+
+export type { DailyNoteLaunchStrategy };
 
 interface ObsidianVaultJSON {
   path: string;
@@ -88,7 +91,11 @@ export type ObsidianTarget =
   | { type: ObsidianTargetType.OpenVault; vault: ObsidianVault }
   | { type: ObsidianTargetType.OpenPath; path: string }
   | { type: ObsidianTargetType.OpenWorkspace; vault: ObsidianVault; workspace: string }
-  | { type: ObsidianTargetType.DailyNote; vault: ObsidianVault }
+  | {
+      type: ObsidianTargetType.DailyNote;
+      vault: ObsidianVault;
+      launchStrategy?: DailyNoteLaunchStrategy;
+    }
   | {
       type: ObsidianTargetType.DailyNoteAppend;
       vault: ObsidianVault;
@@ -134,7 +141,13 @@ export function getObsidianTarget(target: ObsidianTarget) {
       );
     }
     case ObsidianTargetType.DailyNote: {
-      return ObsidianTargetType.DailyNote + encodeURIComponent(target.vault.name);
+      const vaultEnc = encodeURIComponent(target.vault.name);
+      const strategy = target.launchStrategy ?? "core-adv-uri";
+      const base =
+        strategy === "periodic-command"
+          ? `obsidian://adv-uri?vault=${vaultEnc}&commandid=${encodeURIComponent("periodic-notes:open-daily-note")}`
+          : `obsidian://adv-uri?daily=true&vault=${vaultEnc}`;
+      return base;
     }
     case ObsidianTargetType.DailyNoteAppend: {
       const headingParam = target.heading ? "&heading=" + encodeURIComponent(target.heading) : "";

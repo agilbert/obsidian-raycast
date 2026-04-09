@@ -95,13 +95,13 @@ export default function AppendTask(props: { arguments: appendTaskArgs }) {
   }
 
   if (vaultsWithPlugin.length === 0) {
-    return <AdvancedURIPluginNotInstalled />;
+    return <AdvancedURIPluginNotInstalled requirement="advanced-uri-only" />;
   }
 
   if (vaultName) {
     // Fail if selected vault doesn't have plugin
     if (!vaultsWithPlugin.some((v) => v.name === vaultName)) {
-      return <AdvancedURIPluginNotInstalled vaultName={vaultName} />;
+      return <AdvancedURIPluginNotInstalled vaultName={vaultName} requirement="advanced-uri-only" />;
     }
   }
 

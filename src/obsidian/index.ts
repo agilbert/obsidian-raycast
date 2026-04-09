@@ -9,7 +9,14 @@ import {
   getObsidianTarget,
   validateNotePath,
 } from "./internal/obsidian";
-import { readCommunityPlugins, readCorePlugins, VaultPluginCheckParams, vaultPluginCheck } from "./internal/plugins";
+import {
+  readCommunityPlugins,
+  readCorePlugins,
+  VaultPluginCheckParams,
+  vaultPluginCheck,
+  vaultPluginCheckDailyNote,
+  getDailyNoteLaunchStrategy,
+} from "./internal/plugins";
 import {
   getNoteFileContent,
   getNotes,
@@ -25,6 +32,7 @@ import { inlineTagsForString, tagsForString, yamlPropertyForString, yamlTagsForS
 export type { Note, NoteWithContent } from "./internal/notes";
 export type { ObsidianVault } from "./internal/vault";
 export { ObsidianTargetType } from "./internal/obsidian";
+export type { DailyNoteLaunchStrategy, ObsidianTarget } from "./internal/obsidian";
 export type { WorkspacesJson, Workspace } from "./internal/workspaces";
 
 export const Vault = {
@@ -52,6 +60,14 @@ export const Vault = {
 
   checkPlugins(params: VaultPluginCheckParams) {
     return vaultPluginCheck(params);
+  },
+
+  checkDailyNotePlugins(vaults: ObsidianVault[]) {
+    return vaultPluginCheckDailyNote(vaults);
+  },
+
+  getDailyNoteLaunchStrategy(vaultPath: string) {
+    return getDailyNoteLaunchStrategy(vaultPath);
   },
 
   getExcludedFolders(path: string, configFileName: string) {
