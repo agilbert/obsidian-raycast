@@ -22,6 +22,7 @@ import {
   getNotes,
   getMedia,
   getExcludedFolders,
+  getDefaultNewNotesFolder as readDefaultNewNotesFolderFromAppJson,
   getMarkdownFilePaths,
   getCanvasFilePaths,
   ObsidianVault,
@@ -72,6 +73,10 @@ export const Vault = {
 
   getExcludedFolders(path: string, configFileName: string) {
     return getExcludedFolders(path, configFileName);
+  },
+
+  getDefaultNewNotesFolder(vaultPath: string, configFileName: string) {
+    return readDefaultNewNotesFolderFromAppJson(vaultPath, configFileName);
   },
 
   getMarkdownFilePaths(path: string, configFileName: string, excludedFolders: string[]) {
